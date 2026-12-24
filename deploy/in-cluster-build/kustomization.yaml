@@ -1,0 +1,8 @@
+# Variant for clusters that cannot pull the image: an init container builds the binary from a
+# source ConfigMap (created by deploy.sh) and the provider runs it on distroless.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+patches:
+  - path: deployment-patch.yaml

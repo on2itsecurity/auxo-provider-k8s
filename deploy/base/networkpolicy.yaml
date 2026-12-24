@@ -1,0 +1,21 @@
+# Only the health port is reachable. Outgoing traffic is limited to DNS, HTTPS (AUXO API and,
+# for the in-cluster build, the Go module proxy) and the Kubernetes API server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: auxo-provider-k8s
+  namespace: auxo-provider-k8s
+spec:
+  podSelector:
+    matchLabels:
+      app: auxo-provider-k8s
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+        - {protocol: TCP, port: 443}
+        - {protocol: TCP, port: 6443}
