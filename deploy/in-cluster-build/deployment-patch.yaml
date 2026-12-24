@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auxo-provider-k8s
+  namespace: auxo-provider-k8s
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: build
+          image: golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              mkdir -p /tmp/src && cd /tmp/src
+              tar -xzf /src/src.tgz
+              CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/auxo-provider-k8s ./cmd/auxo-provider-k8s
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: GOCACHE, value: /cache/build}
+            - {name: GOMODCACHE, value: /cache/mod}
+            - {name: GOTOOLCHAIN, value: local}
+            - {name: GOFLAGS, value: -mod=readonly}
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: src, mountPath: /src, readOnly: true}
+            - {name: cache, mountPath: /cache}
+            - {name: tmp, mountPath: /tmp}
+            - {name: bin, mountPath: /out}
+      containers:
+        - name: provider
+          image: gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+          command: ["/opt/bin/auxo-provider-k8s"]
+          volumeMounts:
+            - {name: bin, mountPath: /opt/bin, readOnly: true}
+            - {name: config, mountPath: /etc/auxo-provider-k8s, readOnly: true}
+      volumes:
+        - name: src
+          configMap: {name: auxo-provider-k8s-src}
+        - {name: cache, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
+        - {name: bin, emptyDir: {}}
+        - name: config
+          configMap: {name: auxo-provider-k8s-config}

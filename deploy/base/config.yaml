@@ -1,0 +1,43 @@
+# auxo-provider-k8s configuration. The token comes from the AUXO_TOKEN env var (secret auxo-provider-k8s-token).
+auxo:
+  address: api.on2it.net
+
+# Optional. When set, protect surfaces also get customer label k8s-cluster:<clusterName> and are
+# matched on both labels, so the same namespace name in two clusters maps to two protect surfaces.
+clusterName: ""
+
+namespaceLabelKey: k8s-namespace
+
+# Defaults for protect surfaces the provider creates. Only used on creation, edits in AUXO are kept.
+protectSurface:
+  relevance: 50
+  inControlBoundary: true
+  inZeroTrustFocus: true
+  nameTemplate: "{{.Namespace}}"
+  # Extra customer labels, only added when the provider creates a protect surface.
+  customerLabels:
+    env: k8s
+
+# Add service addresses to the namespace's protect surface (in their own states, next to the pod states).
+# addressTypes: loadBalancer (LoadBalancer ingress IPs), externalIP (spec.externalIPs), clusterIP.
+services:
+  enabled: true
+  addressTypes: [loadBalancer, externalIP]
+
+# Maintainer of the states: api (api_auxo-provider-k8s, read-only in the AUXO portal)
+# or manual (portal_manual, editable in the portal, but the provider overwrites edits on the next sync).
+stateMaintainer: api
+
+# Location the states are attached to, created when missing.
+location:
+  name: Kubernetes
+
+# Glob patterns. Exclude wins over include; empty include means all namespaces.
+includeNamespaces: []
+excludeNamespaces:
+  - kube-public
+  - kube-node-lease
+  - cilium-*
+
+debounce: 5s
+resyncInterval: 10m

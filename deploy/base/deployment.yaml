@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auxo-provider-k8s
+  namespace: auxo-provider-k8s
+  labels:
+    app: auxo-provider-k8s
+spec:
+  replicas: 1 # one writer only, there is no leader election
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: auxo-provider-k8s
+  template:
+    metadata:
+      labels:
+        app: auxo-provider-k8s
+    spec:
+      serviceAccountName: auxo-provider-k8s
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: provider
+          image: ghcr.io/on2itsecurity/auxo-provider-k8s:latest
+          args: ["-config=/etc/auxo-provider-k8s/config.yaml"]
+          envFrom:
+            - secretRef:
+                name: auxo-provider-k8s-token # create it yourself, see README
+          ports:
+            - {name: health, containerPort: 8080}
+          livenessProbe:
+            httpGet: {path: /healthz, port: health}
+            periodSeconds: 30
+          readinessProbe:
+            httpGet: {path: /healthz, port: health}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/auxo-provider-k8s, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: auxo-provider-k8s-config}

@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - networkpolicy.yaml
+  - deployment.yaml
+configMapGenerator:
+  - name: auxo-provider-k8s-config
+    namespace: auxo-provider-k8s
+    files:
+      - config.yaml
+# Pin a released version instead of latest:
+# images:
+#   - name: ghcr.io/on2itsecurity/auxo-provider-k8s
+#     newTag: v0.1.0
